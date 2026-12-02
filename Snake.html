@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Snake</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Silkscreen:wght@400;700&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE  playful, nostalgic, early-2000s
+   IDEA   a candybar phone with a keypad
+   PICTURE the phone itself, its green LCD running the live game
+   COLOUR and TYPE deep blue plastic, silver keys, LCD green; Silkscreen pixel + Inter
+   LAYOUT phone centred under a small title, one hint line below */
+:root{color-scheme:light dark;--bg:light-dark(#dfe6ee,#0b1220);--ink:light-dark(#14202e,#dbe4ee);--mute:light-dark(#516070,#8b9aab)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif;overflow-x:clip;display:flex;flex-direction:column;align-items:center;padding:12px 8px 24px;-webkit-tap-highlight-color:transparent}
+h1{font:700 22px/1.1 Silkscreen,monospace;margin:2px 0 10px}
+.phone{width:min(430px,100%);background:radial-gradient(120% 60% at 30% 0%,#3d64a8 0%,#1d3c78 45%,#0f2350 100%);border-radius:56px 56px 72px 72px;padding:22px 16px 28px;box-shadow:inset 0 2px 0 rgba(255,255,255,.25),inset 0 -6px 14px rgba(0,0,0,.45),0 24px 40px -18px rgba(5,15,40,.6)}
+.speaker{width:64px;height:7px;margin:0 auto 14px;border-radius:4px;background:#0a1630;box-shadow:inset 0 2px 2px rgba(0,0,0,.6),0 1px 0 rgba(255,255,255,.15)}
+.bezel{background:linear-gradient(#c9d1dc,#8e99a8);border-radius:22px 22px 30px 30px;padding:14px 14px 18px;box-shadow:inset 0 1px 0 #fff,inset 0 -2px 4px rgba(0,0,0,.3)}
+.lcd{display:block;width:100%;background:#a3b45c;border-radius:6px;box-shadow:inset 0 3px 8px rgba(0,0,0,.35);touch-action:none;cursor:pointer}
+.nav{display:grid;grid-template-columns:1fr 1.5fr 1fr;align-items:center;gap:10px;margin:18px 2px 16px}
+.keys{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px 14px}
+button{font:inherit;border:0;cursor:pointer;touch-action:manipulation;user-select:none;-webkit-user-select:none;padding:0}
+.k{height:58px;border-radius:20px 20px 24px 24px;background:linear-gradient(#f1f4f8,#b9c3cf);color:#13213a;box-shadow:inset 0 1px 0 #fff,0 3px 0 #6c7a8d,0 5px 8px rgba(0,0,0,.35);display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1}
+.k b{font:700 20px/1 Inter,sans-serif}
+.k small{font-size:11px;margin-top:3px;color:#4b5a70;min-height:10px}
+.k.dir{background:linear-gradient(#eef5d2,#b3c47a)}
+.k:active,.k.on{transform:translateY(2px);box-shadow:inset 0 1px 0 #fff,0 1px 0 #6c7a8d,0 2px 4px rgba(0,0,0,.35)}
+.k:focus-visible{outline:3px solid #ffd34d;outline-offset:2px}
+.menu{height:50px;border-radius:25px}.menu b{font-size:16px}
+.side{height:46px;border-radius:16px}
+.hint{max-width:430px;margin:18px 4px 0;color:var(--mute);font-size:14px;text-align:center;text-wrap:balance}
+.hint b{color:var(--ink)}
+.board{width:min(430px,100%);margin-top:22px;background:light-dark(#fff,#131d2e);border-radius:22px;padding:18px 18px 14px;box-shadow:0 10px 30px -18px rgba(5,15,40,.5)}
+.board h2{font:700 18px/1.1 Silkscreen,monospace;margin:0 0 4px}
+.status{margin:0 0 10px;color:var(--mute);font-size:13px}
+.board ol{list-style:none;margin:0;padding:0}
+.board li{display:grid;grid-template-columns:2.2em minmax(0,1fr) auto;gap:8px;align-items:center;padding:9px 4px;border-top:1px solid light-dark(#e6ebf1,#22304a)}
+.board li .r{font:700 13px Silkscreen,monospace;color:var(--mute)}
+.board li .n{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}
+.board li .s{font:700 15px Silkscreen,monospace;text-align:right;font-variant-numeric:tabular-nums}
+.board li.me{background:light-dark(#eef5d2,#24331a);border-radius:10px}
+.empty{color:var(--mute);padding:10px 4px;border-top:1px solid light-dark(#e6ebf1,#22304a)}
+.veil{position:fixed;inset:0;background:rgba(6,14,30,.55);display:none;align-items:center;justify-content:center;padding:16px;z-index:5}
+.veil.open{display:flex}
+.card{width:min(360px,100%);background:#a3b45c;color:#1f2b12;border-radius:18px;padding:20px;border:4px solid #1f2b12;box-shadow:0 20px 40px -10px rgba(0,0,0,.5)}
+.card h3{font:700 22px/1.1 Silkscreen,monospace;margin:0 0 4px}
+.card p{margin:0 0 14px;font-size:15px}
+.card input{width:100%;font:700 18px Silkscreen,monospace;padding:12px;border-radius:10px;border:3px solid #1f2b12;background:#c3d27e;color:#1f2b12}
+.card input:focus{outline:3px solid #fff;outline-offset:1px}
+.row{display:flex;gap:10px;margin-top:14px}
+.row button{flex:1;height:48px;border-radius:12px;font-weight:700;font-size:16px}
+.go{background:#1f2b12;color:#c3d27e}.skip{background:transparent;color:#1f2b12;border:2px solid #1f2b12}
+.err{color:#7a1010;font-size:13px;margin-top:8px;min-height:1em}
+@media (prefers-reduced-motion:reduce){.k:active,.k.on{transform:none}}
+</style></head><body>
+<h1>Snake</h1>
+<div class="phone">
+  <div class="speaker"></div>
+  <div class="bezel"><canvas id="lcd" class="lcd" aria-label="Snake game screen"></canvas></div>
+  <div class="nav">
+    <button class="k side" data-k="c" aria-label="Toggle walls"><b>C</b><small>walls</small></button>
+    <button class="k menu" data-k="5" aria-label="Start or pause"><b>Menu</b><small>play / pause</small></button>
+    <button class="k side" data-k="#" aria-label="Toggle sound"><b>#</b><small>sound</small></button>
+  </div>
+  <div class="keys" id="keys"></div>
+</div>
+<p class="hint"><b>2 4 6 8</b> steer, <b>5</b> plays or pauses. On the start screen, <b>4</b> and <b>6</b> change speed and <b>C</b> turns walls on or off. Swiping on the screen and arrow keys work too.</p>
+<section class="board" aria-live="polite">
+  <h2>Top 10</h2>
+  <p class="status" id="status">Loading…</p>
+  <ol id="list"></ol>
+</section>
+<div class="veil" id="veil">
+  <form class="card" id="form" autocomplete="off">
+    <h3 id="ftitle">GAME OVER</h3>
+    <p id="fmsg">Add your name to the leaderboard.</p>
+    <input id="name" maxlength="12" placeholder="Your name" aria-label="Your name" enterkeyhint="done">
+    <div class="err" id="err"></div>
+    <div class="row"><button type="button" class="skip" id="skip">Skip</button><button type="submit" class="go" id="go">Save score</button></div>
+  </form>
+</div>
+<script>
+/* ===== Leaderboard settings: paste your Supabase details between the quotes ===== */
+const SUPABASE_URL = "PASTE_PROJECT_URL_HERE";
+const SUPABASE_KEY = "PASTE_PUBLISHABLE_OR_ANON_KEY_HERE";
+/* ================================================================================ */
+{
+const cv=document.getElementById('lcd'),ctx=cv.getContext('2d');
+const COLS=21,ROWS=12,HUD=2,LCD='#a3b45c',INK='#1f2b12',FAINT='rgba(31,43,18,.10)';
+const PX='Silkscreen, monospace';
+let st='title',lvl=5,walls=true,snd=true,best=0,snake=[],dir={x:1,y:0},q=[],food=null,score=0,acc=0,last=0,flash=0,won=false,newBest=false,ac=null;
+try{best=+localStorage.getItem('snake-best')||0;lvl=+localStorage.getItem('snake-lvl')||5;walls=localStorage.getItem('snake-walls')!=='0'}catch(e){}
+lvl=Math.min(9,Math.max(1,lvl));
+const save=()=>{try{localStorage.setItem('snake-best',best);localStorage.setItem('snake-lvl',lvl);localStorage.setItem('snake-walls',walls?'1':'0')}catch(e){}};
+
+const KEYS=[['1',''],['2','↑'],['3','def'],['4','←'],['5','play'],['6','→'],['7','pqrs'],['8','↓'],['9','wxyz'],['*','+'],['0',''],['#','sound']];
+document.getElementById('keys').innerHTML=KEYS.map(([k,s])=>`<button class="k${'24568'.includes(k)?' dir':''}" data-k="${k}"><b>${k}</b><small>${s}</small></button>`).join('');
+
+function size(){
+  const w=cv.clientWidth;if(!w)return;
+  const dpr=window.devicePixelRatio||1,h=Math.round(w/COLS*(ROWS+HUD));
+  cv.style.height=h+'px';cv.width=Math.round(w*dpr);cv.height=Math.round(h*dpr);
+  const s=cv.width/COLS;ctx.setTransform(s,0,0,s,0,0);draw();
+}
+const ro=new ResizeObserver(size);ro.observe(cv);
+
+function placeFood(){
+  const free=[];
+  for(let y=0;y<ROWS;y++)for(let x=0;x<COLS;x++)if(!snake.some(s=>s.x===x&&s.y===y))free.push({x,y});
+  food=free.length?free[Math.floor(Math.random()*free.length)]:null;
+}
+function reset(){const y=Math.floor(ROWS/2);snake=[{x:6,y},{x:5,y},{x:4,y},{x:3,y}];dir={x:1,y:0};q=[];score=0;acc=0;placeFood()}
+const speed=()=>250-lvl*22;
+
+function beep(f,d){
+  if(!snd)return;
+  try{
+    ac=ac||new (window.AudioContext||window.webkitAudioContext)();
+    if(ac.state==='suspended')ac.resume();
+    const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime;
+    o.type='square';o.frequency.value=f;g.gain.setValueAtTime(.05,t);g.gain.setValueAtTime(.05,t+d*.7);g.gain.linearRampToValueAtTime(0,t+d);
+    o.connect(g);g.connect(ac.destination);o.start(t);o.stop(t+d);
+  }catch(e){}
+}
+const buzz=p=>{try{navigator.vibrate&&navigator.vibrate(p)}catch(e){}};
+
+function start(){reset();st='play';last=performance.now();beep(880,.06)}
+function five(){
+  if(st==='play'){st='pause';beep(520,.05)}
+  else if(st==='pause'){st='play';last=performance.now();beep(880,.05)}
+  else if(st==='title'||(st==='over'&&performance.now()-flash>900))start();
+}
+function turn(dx,dy){
+  if(st==='play'){
+    const ref=q.length?q[q.length-1]:dir;
+    if((ref.x===-dx&&ref.y===-dy)||(ref.x===dx&&ref.y===dy))return;
+    if(q.length<3)q.push({x:dx,y:dy});
+  }else if((st==='title'||st==='over')&&dx){
+    lvl=Math.min(9,Math.max(1,lvl+dx));save();beep(500+lvl*60,.04);
+  }
+}
+function over(win){
+  st='over';won=!!win;newBest=score>best;if(newBest)best=score;save();
+  beep(win?990:170,.35);buzz([60,40,60]);flash=performance.now();
+  if(score>0){const s=score,w=won;setTimeout(()=>{if(st==='over')askName(s,w)},950)}
+}
+function step(){
+  if(q.length)dir=q.shift();
+  const h={x:snake[0].x+dir.x,y:snake[0].y+dir.y};
+  if(walls){if(h.x<0||h.y<0||h.x>=COLS||h.y>=ROWS)return over()}
+  else{h.x=(h.x+COLS)%COLS;h.y=(h.y+ROWS)%ROWS}
+  const eat=food&&h.x===food.x&&h.y===food.y;
+  const body=eat?snake:snake.slice(0,-1);
+  if(body.some(s=>s.x===h.x&&s.y===h.y))return over();
+  snake.unshift(h);
+  if(eat){score+=lvl;beep(1320,.05);buzz(15);placeFood();if(!food)return over(true)}
+  else snake.pop();
+}
+
+function text(t,x,y,sz,al,bold){ctx.font=`${bold?'700 ':''}${sz}px ${PX}`;ctx.textAlign=al||'center';ctx.textBaseline='middle';ctx.fillText(t,x,y)}
+function box(lines){
+  const w=15.4,h=lines.length*1.75+.9,x=(COLS-w)/2,y=HUD+(ROWS-h)/2;
+  ctx.fillStyle=INK;ctx.fillRect(x-.18,y-.18,w+.36,h+.36);ctx.fillStyle=LCD;ctx.fillRect(x,y,w,h);ctx.fillStyle=INK;
+  lines.forEach(([t,sz,b],i)=>text(t,COLS/2,y+1.25+i*1.75,sz,'center',b));
+}
+function draw(t){
+  t=t||performance.now();
+  ctx.fillStyle=LCD;ctx.fillRect(0,0,COLS,ROWS+HUD);
+  ctx.fillStyle=FAINT;
+  for(let y=0;y<ROWS;y++)for(let x=0;x<COLS;x++)ctx.fillRect(x+.08,y+HUD+.08,.84,.84);
+  ctx.fillStyle=INK;
+  text(String(score).padStart(4,'0'),.35,HUD/2-.15,1.3,'left');
+  text('L'+lvl+(walls?'':' ~'),COLS-.35,HUD/2-.15,1.3,'right');
+  ctx.fillRect(0,HUD-.3,COLS,.12);
+  if(walls){ctx.fillRect(0,HUD-.3,.12,ROWS+.3);ctx.fillRect(COLS-.12,HUD-.3,.12,ROWS+.3);ctx.fillRect(0,HUD+ROWS-.12,COLS,.12)}
+
+  if(st==='title'){
+    text('SNAKE',COLS/2,HUD+2.6,3,'center',true);
+    text('5 or tap to play',COLS/2,HUD+5.6,1.1);
+    text('4 6  speed '+lvl,COLS/2,HUD+7.4,1.1);
+    text('C  walls '+(walls?'on':'off'),COLS/2,HUD+9,1.1);
+    text('best '+best,COLS/2,HUD+10.6,1.1);
+    return;
+  }
+  if(food){
+    const s=.3,cx=food.x+.5,cy=food.y+HUD+.5;
+    ctx.fillRect(cx-s/2,cy-s*1.5,s,s*3);ctx.fillRect(cx-s*1.5,cy-s/2,s*3,s);
+  }
+  const blinking=st==='over'&&t-flash<900;
+  if(!(blinking&&Math.floor((t-flash)/150)%2)){
+    for(const p of snake)ctx.fillRect(p.x+.08,p.y+HUD+.08,.84,.84);
+    const h=snake[0];ctx.fillStyle=LCD;
+    ctx.fillRect(h.x+.5+dir.x*.18-.1+(dir.y?.15:0),h.y+HUD+.5+dir.y*.18-.1+(dir.x?-.15:0),.2,.2);
+    ctx.fillStyle=INK;
+  }
+  if(st==='pause')box([['PAUSED',1.6,true],['5 to carry on',1.1]]);
+  if(st==='over'&&!blinking)box([[won?'YOU WIN':'GAME OVER',1.6,true],['score '+score,1.1],[newBest?'new best!':'best '+best,1.1],['5 to play again',1.1]]);
+}
+
+function loop(t){
+  requestAnimationFrame(loop);
+  if(st==='play'){
+    acc+=t-last;last=t;const s=speed();let n=0;
+    while(acc>=s&&st==='play'&&n<4){acc-=s;step();n++}
+    if(acc>s)acc=s;
+  }
+  draw(t);
+}
+
+function press(k){
+  if(k==='2')turn(0,-1);else if(k==='8')turn(0,1);else if(k==='4')turn(-1,0);else if(k==='6')turn(1,0);
+  else if(k==='5')five();
+  else if(k==='c'){if(st==='title'||st==='over'){walls=!walls;save();beep(660,.04)}}
+  else if(k==='#'){snd=!snd;if(snd)beep(660,.05)}
+}
+const glow=k=>{const b=document.querySelector(`.k[data-k="${CSS.escape(k)}"]`);if(b){b.classList.add('on');setTimeout(()=>b.classList.remove('on'),110)}};
+
+document.addEventListener('pointerdown',e=>{
+  const b=e.target.closest('.k');if(!b)return;
+  e.preventDefault();press(b.dataset.k);
+});
+const MAP={ArrowUp:'2',w:'2',W:'2',ArrowDown:'8',s:'8',S:'8',ArrowLeft:'4',a:'4',A:'4',ArrowRight:'6',d:'6',D:'6',' ':'5',Enter:'5',p:'5',P:'5',c:'c',C:'c','#':'#',m:'#',M:'#'};
+document.addEventListener('keydown',e=>{
+  if(veil.classList.contains('open')){if(e.key==='Escape')closeName();return}
+  let k=MAP[e.key];if(!k&&/^[0-9*]$/.test(e.key))k=e.key;if(!k)return;
+  e.preventDefault();glow(k);press(k);
+});
+
+let sx=0,sy=0,down=false,moved=false;
+cv.addEventListener('pointerdown',e=>{down=true;moved=false;sx=e.clientX;sy=e.clientY;try{cv.setPointerCapture(e.pointerId)}catch(_){}});
+cv.addEventListener('pointermove',e=>{
+  if(!down)return;
+  const dx=e.clientX-sx,dy=e.clientY-sy;
+  if(Math.max(Math.abs(dx),Math.abs(dy))<22)return;
+  if(Math.abs(dx)>Math.abs(dy))turn(dx>0?1:-1,0);else turn(0,dy>0?1:-1);
+  moved=true;sx=e.clientX;sy=e.clientY;
+});
+const up=()=>{if(down&&!moved&&st!=='play')five();down=false};
+cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',()=>{down=false});
+
+/* ---------- leaderboard ---------- */
+const ONLINE=/^https:\/\//.test(SUPABASE_URL)&&!SUPABASE_KEY.startsWith('PASTE');
+const API=ONLINE?SUPABASE_URL.replace(/\/+$/,'')+'/rest/v1/scores':'';
+const HDR={apikey:SUPABASE_KEY,'Content-Type':'application/json'};
+const veil=document.getElementById('veil'),form=document.getElementById('form'),nameIn=document.getElementById('name'),
+      list=document.getElementById('list'),status=document.getElementById('status'),err=document.getElementById('err'),goBtn=document.getElementById('go');
+let pending=null,mine=null;
+const localBoard=()=>{try{return JSON.parse(localStorage.getItem('snake-board')||'[]')}catch(e){return[]}};
+const clean=s=>s.replace(/\s+/g,' ').trim().slice(0,12);
+
+function render(rows){
+  list.innerHTML='';
+  if(!rows.length){const li=document.createElement('li');li.className='empty';li.style.display='block';li.textContent='No scores yet. Be the first!';list.appendChild(li);return}
+  rows.forEach((r,i)=>{
+    const li=document.createElement('li');
+    if(mine&&r.name===mine.name&&r.score===mine.score)li.className='me';
+    const a=document.createElement('span');a.className='r';a.textContent=i+1;
+    const b=document.createElement('span');b.className='n';b.textContent=String(r.name||'?');
+    const c=document.createElement('span');c.className='s';c.textContent=String(Number(r.score)||0);
+    li.append(a,b,c);list.appendChild(li);
+  });
+}
+async function loadBoard(){
+  if(!ONLINE){render(localBoard());status.textContent='Saved on this device only. Connect a database to share scores.';return}
+  try{
+    const r=await fetch(API+'?select=name,score&order=score.desc,created_at.asc&limit=10',{headers:HDR});
+    if(!r.ok)throw new Error(r.status);
+    render(await r.json());status.textContent='Everyone who plays shows up here.';
+  }catch(e){status.textContent='Can’t reach the leaderboard right now.'}
+}
+async function saveScore(name,s){
+  if(!ONLINE){
+    const b=localBoard();b.push({name,score:s});b.sort((x,y)=>y.score-x.score);
+    try{localStorage.setItem('snake-board',JSON.stringify(b.slice(0,10)))}catch(e){}
+    return;
+  }
+  const r=await fetch(API,{method:'POST',headers:{...HDR,Prefer:'return=minimal'},body:JSON.stringify({name,score:s,level:lvl})});
+  if(!r.ok)throw new Error(r.status);
+}
+function askName(s,w){
+  pending=s;
+  document.getElementById('ftitle').textContent=w?'YOU WIN':'GAME OVER';
+  document.getElementById('fmsg').textContent=`You scored ${s}. Add your name to the leaderboard.`;
+  try{nameIn.value=localStorage.getItem('snake-name')||''}catch(e){}
+  err.textContent='';goBtn.disabled=false;
+  veil.classList.add('open');setTimeout(()=>nameIn.focus(),50);
+}
+function closeName(){veil.classList.remove('open');pending=null;nameIn.blur()}
+document.getElementById('skip').addEventListener('click',closeName);
+form.addEventListener('submit',async e=>{
+  e.preventDefault();
+  const n=clean(nameIn.value);
+  if(!n){err.textContent='Type a name first.';return}
+  if(pending==null)return;
+  goBtn.disabled=true;err.textContent='';
+  try{
+    await saveScore(n,pending);
+    try{localStorage.setItem('snake-name',n)}catch(_){}
+    mine={name:n,score:pending};closeName();loadBoard();
+  }catch(_){err.textContent='Couldn’t save. Check your connection and try again.';goBtn.disabled=false}
+});
+
+reset();
+loadBoard();
+if(document.fonts)document.fonts.ready.then(()=>draw());
+requestAnimationFrame(t=>{last=t;loop(t)});
+}
+</script>
+</body></html>
